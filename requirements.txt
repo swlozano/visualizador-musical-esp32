@@ -1,0 +1,22 @@
+# Dependencias del visualizador musical (macOS)
+#
+#   python3 -m venv .venv
+#   source .venv/bin/activate
+#   pip install -r requirements.txt
+
+numpy>=1.24
+sounddevice>=0.4.6
+soundfile>=0.12.1
+pyserial>=3.5
+
+# --- Opcional ---------------------------------------------------------------
+# Interfaz gráfica (Tkinter viene con Python, pero en macOS con Homebrew
+# hay que instalarlo aparte):
+#     brew install python-tk
+#
+# Soporte de MP3:
+#     soundfile usa libsndfile. Las versiones >= 1.1.0 ya leen MP3.
+#     Si tu archivo MP3 no se puede abrir, conviértelo a WAV:
+#         afconvert -f WAVE -d LEI16 cancion.mp3 cancion.wav
+#     o instala un libsndfile reciente:
+#         brew install libsndfile

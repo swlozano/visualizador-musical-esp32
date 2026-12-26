@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Diagrama eléctrico — ESP32 + 5641AS</title>
+<style>
+  :root { --ink:#1b2432; --muted:#64748b; --line:#e2e8f0; --card:#fff; --bg:#eef2f7; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); padding:26px 20px 60px;
+         font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:1560px; margin:0 auto; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  header p { margin:0 0 20px; color:var(--muted); font-size:15px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px;
+          padding:16px; margin-bottom:22px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+  .card h2 { font-size:16px; margin:0 0 12px; }
+  svg { width:100%; height:auto; display:block; }
+  .legend { display:flex; flex-wrap:wrap; gap:10px 18px; margin-bottom:16px; font-size:13px; }
+  .legend span { display:flex; align-items:center; gap:7px; }
+  .legend i { width:15px; height:15px; border-radius:4px; display:inline-block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Diagrama eléctrico — Visualizador musical</h1>
+    <p>ESP32 DevKit V1 &middot; display 5641AS (4 dígitos, cátodo común, multiplexado)</p>
+  </header>
+
+  <div class="card">
+    <h2>Conexiones generales</h2>
+    <div class="legend" id="legend"></div>
+    <svg id="d1" viewBox="0 0 1560 780" xmlns="http://www.w3.org/2000/svg" role="img"
+         aria-label="Conexiones entre el ESP32 y el display 5641AS"></svg>
+  </div>
+
+  <div class="card">
+    <h2>Etapa de transistores (control de los dígitos)</h2>
+    <svg id="d2" viewBox="0 0 1560 470" xmlns="http://www.w3.org/2000/svg" role="img"
+         aria-label="Etapa de transistores NPN para los cátodos comunes"></svg>
+  </div>
+</div>
+
+<script>
+const S = [], add = s => S.push(s);
+
+// ===========================================================================
+//  DIAGRAMA 1 — ESP32 <-> display
+// ===========================================================================
+const E = { x: 60, y: 90, w: 160, h: 620, pinX: 260, y0: 130, step: 48 };
+const FILAS = [
+  { lbl:"GPIO 23", seg:"A",  col:"#e6194b", tipo:"seg" },
+  { lbl:"GPIO 22", seg:"B",  col:"#3cb44b", tipo:"seg" },
+  { lbl:"GPIO 21", seg:"C",  col:"#4363d8", tipo:"seg" },
+  { lbl:"GPIO 19", seg:"D",  col:"#f58231", tipo:"seg" },
+  { lbl:"GPIO 18", seg:"E",  col:"#911eb4", tipo:"seg" },
+  { lbl:"GPIO 17", seg:"F",  col:"#0e9594", tipo:"seg" },
+  { lbl:"GPIO 16", seg:"G",  col:"#c9a227", tipo:"seg" },
+  { lbl:"GPIO 4",  seg:"DP", col:"#7f8c8d", tipo:"seg" },
+  { lbl:"GPIO 13", seg:"DIG1", col:"#7c3aed", tipo:"dig" },
+  { lbl:"GPIO 14", seg:"DIG2", col:"#0ea5e9", tipo:"dig" },
+  { lbl:"GPIO 27", seg:"DIG3", col:"#ec4899", tipo:"dig" },
+  { lbl:"GPIO 26", seg:"DIG4", col:"#14b8a6", tipo:"dig" },
+];
+
+// display
+const D = { x: 1080, y: 180, w: 340, h: 300, pinX0: 1110, step: 58, topY: 130, botY: 530 };
+const dX = i => D.pinX0 + i * D.step;
+const TOP = [ {n:12,seg:"DIG1"}, {n:11,seg:"A"}, {n:10,seg:"F"}, {n:9,seg:"DIG2"}, {n:8,seg:"DIG3"}, {n:7,seg:"B"} ];
+const BOT = [ {n:1,seg:"E"}, {n:2,seg:"D"}, {n:3,seg:"DP"}, {n:4,seg:"C"}, {n:5,seg:"G"}, {n:6,seg:"DIG4"} ];
+
+// destino de cada fila
+const DEST = {
+  A:  { row:TOP, i:1 }, B:  { row:TOP, i:5 }, C:  { row:BOT, i:3 }, D:  { row:BOT, i:1 },
+  E:  { row:BOT, i:0 }, F:  { row:TOP, i:2 }, G:  { row:BOT, i:4 }, DP: { row:BOT, i:2 },
+  DIG1:{ row:TOP, i:0 }, DIG2:{ row:TOP, i:3 }, DIG3:{ row:TOP, i:4 }, DIG4:{ row:BOT, i:5 },
+};
+
+// ESP32
+add(`<rect x="${E.x}" y="${E.y}" width="${E.w}" height="${E.h}" rx="14" fill="#22303f" stroke="#0f1a26" stroke-width="2"/>`);
+add(`<text x="${E.x+E.w/2}" y="${E.y+E.h/2}" text-anchor="middle" font-size="15" font-weight="700"
+      fill="#9fb0c3" transform="rotate(-90 ${E.x+E.w/2} ${E.y+E.h/2})">ESP32 DevKit V1</text>`);
+add(`<text x="${E.x+E.w/2}" y="${E.y-14}" text-anchor="middle" font-size="12" fill="#64748b">antena ▲</text>`);
+
+FILAS.forEach((f, i) => {
+  const y = E.y0 + i * E.step;
+  add(`<line x1="${E.x+E.w}" y1="${y}" x2="${E.pinX}" y2="${y}" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>`);
+  add(`<circle cx="${E.pinX}" cy="${y}" r="4" fill="#3b82f6"/>`);
+  add(`<text x="${E.x+E.w-8}" y="${y+4}" text-anchor="end" font-size="12" font-weight="700" fill="#e2e8f0">${f.lbl.replace('GPIO ','')}</text>`);
+  add(`<text x="${E.pinX+10}" y="${y-7}" font-size="11" fill="#475569">${f.lbl} · ${f.seg}</text>`);
+});
+
+// display
+add(`<rect x="${D.x}" y="${D.y}" width="${D.w}" height="${D.h}" rx="12" fill="#1f2937" stroke="#0f172a" stroke-width="2"/>`);
+const dSeg = (cx, cy, w, h) => {
+  const t = 6;
+  const bar = (x,y,ww,hh) => add(`<rect x="${x}" y="${y}" width="${ww}" height="${hh}" rx="3" fill="#3b4b5e"/>`);
+  bar(cx, cy, w, t); bar(cx+w-t, cy+t, t, h/2-t); bar(cx+w-t, cy+h/2+t, t, h/2-t);
+  bar(cx, cy+h-t, w, t); bar(cx, cy+h/2+t, t, h/2-t); bar(cx, cy+t, t, h/2-t);
+  bar(cx, cy+h/2-t/2, w, t);
+};
+[1110, 1200, 1290, 1380].forEach(cx => dSeg(cx, 250, 60, 110));
+
+const dPin = (p, i, isTop) => {
+  const x = dX(i), stub = isTop ? D.topY : D.botY, body = isTop ? D.y : D.y + D.h;
+  add(`<line x1="${x}" y1="${body}" x2="${x}" y2="${stub}" stroke="#cbd5e1" stroke-width="3"/>`);
+  add(`<circle cx="${x}" cy="${stub}" r="4" fill="#e2e8f0"/>`);
+  add(`<text x="${x}" y="${isTop ? stub-10 : stub+22}" text-anchor="middle" font-size="11"
+        font-weight="600" fill="#475569">${p.n}·${p.seg}</text>`);
+};
+TOP.forEach((p,i)=>dPin(p,i,true));
+BOT.forEach((p,i)=>dPin(p,i,false));
+
+// cables
+FILAS.forEach((f, i) => {
+  const y = E.y0 + i * E.step;
+  const dst = DEST[f.seg];
+  const xD = dX(dst.i);
+  const yD = (dst.row === TOP) ? D.topY : D.botY;
+
+  if (f.tipo === "seg") {
+    // resistencia en serie
+    add(`<line x1="${E.pinX}" y1="${y}" x2="520" y2="${y}" stroke="${f.col}" stroke-width="3"/>`);
+    add(`<rect x="520" y="${y-12}" width="80" height="24" rx="6" fill="#fff" stroke="${f.col}" stroke-width="2"/>`);
+    add(`<text x="560" y="${y+4}" text-anchor="middle" font-size="10" font-weight="700" fill="${f.col}">150Ω</text>`);
+    add(`<path d="M 600 ${y} C 760 ${y} ${xD-200} ${yD} ${xD} ${yD}" fill="none"
+          stroke="${f.col}" stroke-width="3" stroke-linecap="round"/>`);
+  } else {
+    // linea al transistor
+    add(`<line x1="${E.pinX}" y1="${y}" x2="700" y2="${y}" stroke="${f.col}" stroke-width="3"/>`);
+    add(`<text x="700" y="${y-8}" font-size="11" font-weight="700" fill="${f.col}">→ Q${i-7} (base)</text>`);
+    // del transistor al display
+    add(`<path d="M 860 ${y} C 960 ${y} ${xD-200} ${yD} ${xD} ${yD}" fill="none"
+          stroke="${f.col}" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 4"/>`);
+  }
+});
+
+// rail GND
+add(`<line x1="700" y1="740" x2="1400" y2="740" stroke="#334155" stroke-width="4"/>`);
+add(`<text x="1420" y="746" font-size="13" font-weight="700" fill="#334155">GND</text>`);
+
+document.getElementById("d1").innerHTML = S.join("");
+
+// ===========================================================================
+//  DIAGRAMA 2 — transistor
+// ===========================================================================
+const T = [], t = s => T.push(s);
+
+t(`<text x="30" y="34" font-size="15" font-weight="700" fill="#334155">Un transistor NPN por dígito (x4: Q1..Q4)</text>`);
+
+// transistor Q1 (detallado)
+function transistor(cx, cy, etiqueta, gpio, pin) {
+  t(`<circle cx="${cx}" cy="${cy}" r="58" fill="none" stroke="#334155" stroke-width="3"/>`);
+  // barra de base
+  t(`<line x1="${cx-18}" y1="${cy-34}" x2="${cx-18}" y2="${cy+34}" stroke="#334155" stroke-width="6"/>`);
+  // base
+  t(`<line x1="${cx-150}" y1="${cy}" x2="${cx-18}" y2="${cy}" stroke="#7c3aed" stroke-width="3"/>`);
+  // colector (arriba) y emisor (abajo)
+  t(`<line x1="${cx-18}" y1="${cy-18}" x2="${cx+28}" y2="${cy-44}" stroke="#334155" stroke-width="4"/>`);
+  t(`<line x1="${cx+28}" y1="${cy-44}" x2="${cx+28}" y2="${cy-80}" stroke="#334155" stroke-width="4"/>`);
+  t(`<line x1="${cx-18}" y1="${cy+18}" x2="${cx+28}" y2="${cy+44}" stroke="#334155" stroke-width="4"/>`);
+  t(`<line x1="${cx+28}" y1="${cy+44}" x2="${cx+28}" y2="${cy+80}" stroke="#334155" stroke-width="4"/>`);
+  // flecha del emisor
+  t(`<polygon points="${cx+18},${cy+30} ${cx+6},${cy+46} ${cx+30},${cy+46}" fill="#334155"/>`);
+  // etiquetas
+  t(`<text x="${cx-24}" y="${cy-30}" font-size="13" font-weight="700" fill="#475569">B</text>`);
+  t(`<text x="${cx+40}" y="${cy-60}" font-size="13" font-weight="700" fill="#475569">C</text>`);
+  t(`<text x="${cx+40}" y="${cy+72}" font-size="13" font-weight="700" fill="#475569">E</text>`);
+  t(`<text x="${cx}" y="${cy+175}" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">${etiqueta}</text>`);
+  // resistencia de base
+  t(`<rect x="${cx-270}" y="${cy-12}" width="80" height="24" rx="6" fill="#fff" stroke="#7c3aed" stroke-width="2"/>`);
+  t(`<text x="${cx-230}" y="${cy+4}" text-anchor="middle" font-size="10" font-weight="700" fill="#7c3aed">1kΩ</text>`);
+  t(`<line x1="${cx-310}" y1="${cy}" x2="${cx-270}" y2="${cy}" stroke="#7c3aed" stroke-width="3"/>`);
+  t(`<line x1="${cx-190}" y1="${cy}" x2="${cx-150}" y2="${cy}" stroke="#7c3aed" stroke-width="3"/>`);
+  t(`<text x="${cx-316}" y="${cy+4}" text-anchor="end" font-size="12" font-weight="700" fill="#7c3aed">${gpio}</text>`);
+  // colector -> pin del display
+  t(`<text x="${cx+40}" y="${cy-88}" font-size="12" font-weight="700" fill="#0ea5e9">→ ${pin}</text>`);
+  // emisor -> GND
+  t(`<line x1="${cx+28}" y1="${cy+80}" x2="${cx+28}" y2="${cy+120}" stroke="#334155" stroke-width="4"/>`);
+  t(`<line x1="${cx-30}" y1="${cy+120}" x2="${cx+86}" y2="${cy+120}" stroke="#334155" stroke-width="4"/>`);
+  t(`<text x="${cx+28}" y="${cy+142}" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">GND</text>`);
+}
+
+transistor(430, 220, "Q1 (2N2222)", "GPIO 13", "pin 12 (DIG1)");
+transistor(1120, 220, "Q2 (2N2222)", "GPIO 14", "pin 9 (DIG2)");
+
+t(`<text x="30" y="452" font-size="13" fill="#64748b">
+     Igual para Q3 (GPIO 27 → pin 8, DIG3) y Q4 (GPIO 26 → pin 6, DIG4). Los emisores de los 4 van al GND común.
+   </text>`);
+
+document.getElementById("d2").innerHTML = T.join("");
+
+// leyenda
+document.getElementById("legend").innerHTML = FILAS.map(f =>
+  `<span><i style="background:${f.col}"></i>${f.lbl} → ${f.seg}</span>`).join("");
+</script>
+</body>
+</html>
