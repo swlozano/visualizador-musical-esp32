@@ -114,6 +114,13 @@ class Esp32Serial:
         """Ajusta la velocidad del recorrido (ms por paso)."""
         return self._enviar(f"S{int(ms)}")
 
+    def set_escalera(self, ms: int) -> bool:
+        """Ajusta la velocidad de la escalera de bajos (ms por etapa).
+
+        El firmware reparte las 4 etapas como {ms, ms, ms, ms*3/2}.
+        """
+        return self._enviar(f"A{int(ms)}")
+
     def reset(self) -> bool:
         return self._enviar("R")
 

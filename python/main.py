@@ -32,7 +32,10 @@ class Motor:
     def __init__(self, ruta: str, puerto: str | None = None,
                  sensibilidad: float = config.SENSIBILIDAD,
                  velocidad: int = config.PASO_MS,
+                 escalera: int = config.ESCALERA_MS,
                  usar_esp32: bool = True) -> None:
+        self._velocidad = int(velocidad)
+        self._escalera = int(escalera)
         self.player = AudioPlayer(ruta, blocksize=config.BLOCK_SIZE)
         self.detector = BassDetector(
             self.player.sr,
@@ -59,18 +62,29 @@ class Motor:
             return False
         if self.esp.conectar():
             self.esp.set_velocidad(self.velocidad)
+            self.esp.set_escalera(self.escalera)
             return True
         return False
 
     @property
     def velocidad(self) -> int:
-        return getattr(self, "_velocidad", config.PASO_MS)
+        return self._velocidad
 
     @velocidad.setter
     def velocidad(self, ms: int) -> None:
         self._velocidad = int(ms)
         if self.esp and self.esp.conectado:
             self.esp.set_velocidad(self._velocidad)
+
+    @property
+    def escalera(self) -> int:
+        return self._escalera
+
+    @escalera.setter
+    def escalera(self, ms: int) -> None:
+        self._escalera = int(ms)
+        if self.esp and self.esp.conectado:
+            self.esp.set_escalera(self._escalera)
 
     # ----------------------------------------------------------------------
     def iniciar(self) -> None:
@@ -296,7 +310,9 @@ def parse_args(argv=None):
     p.add_argument("--sensibilidad", type=float, default=config.SENSIBILIDAD,
                    help="umbral de detección (mayor = menos sensible)")
     p.add_argument("--velocidad", type=int, default=config.PASO_MS,
-                   help="ms por paso del recorrido")
+                   help="ms por paso del recorrido de dígitos (menor = más rápido)")
+    p.add_argument("--escalera", type=int, default=config.ESCALERA_MS,
+                   help="ms por etapa de la escalera de bajos (menor = más rápida)")
     p.add_argument("--gui", action="store_true", help="abrir interfaz gráfica")
     p.add_argument("--sin-esp32", action="store_true", help="no usar el ESP32")
     p.add_argument("--lista-puertos", action="store_true", help="listar puertos serie")
@@ -324,6 +340,7 @@ def main(argv=None) -> int:
             puerto=args.puerto,
             sensibilidad=args.sensibilidad,
             velocidad=args.velocidad,
+            escalera=args.escalera,
             usar_esp32=not args.sin_esp32,
         )
         motor.conectar_esp32()

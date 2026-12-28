@@ -42,6 +42,8 @@ PASO_MS = 150                 # velocidad del recorrido de dígitos (ms por paso
 PASO_MS_MIN = 40
 PASO_MS_MAX = 800
 
+ESCALERA_MS = 45              # velocidad de la escalera de bajos (ms por etapa)
+
 # ---------------------------------------------------------------------------
 #  Varios
 # ---------------------------------------------------------------------------

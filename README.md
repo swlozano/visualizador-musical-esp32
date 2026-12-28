@@ -142,8 +142,8 @@ python python/main.py ~/Music/cancion.wav
 # Con interfaz gráfica
 python python/main.py ~/Music/cancion.wav --gui
 
-# Ajustar sensibilidad y velocidad
-python python/main.py cancion.wav --sensibilidad 1.4 --velocidad 120
+# Ajustar sensibilidad, recorrido y escalera
+python python/main.py cancion.wav --sensibilidad 1.4 --velocidad 120 --escalera 25
 
 # Probar solo la detección (sin ESP32)
 python python/main.py cancion.wav --sin-esp32
